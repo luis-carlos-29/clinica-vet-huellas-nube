@@ -1,4 +1,5 @@
 const API_URL = "https://clinica-vet-huellas-nube.onrender.com/pacientes";
+const API_ALIADO_URL = "https://proyecto-parejas.onrender.com/medicamentos";
 
 let todosLosRegistros = [];
 let filtroActual = "todos";
@@ -27,6 +28,12 @@ function alternarFormulario(mostrar) {
 document.addEventListener("DOMContentLoaded", () => {
   alternarFormulario(false);
   cargarPacientes();
+  cargarServiciosAliados();
+
+  const btnRecargarAliados = document.getElementById("btn-recargar-aliados");
+  if (btnRecargarAliados) {
+    btnRecargarAliados.addEventListener("click", cargarServiciosAliados);
+  }
 });
 
 document.getElementById("btn-abrir-form").addEventListener("click", () => alternarFormulario(true));
@@ -128,4 +135,65 @@ async function cambiarEstado(id, nuevoEstado) {
 async function eliminarPaciente(id) {
   await fetch(`${API_URL}/${id}`, { method: "DELETE" });
   await cargarPacientes();
+}
+
+// =========================================================================
+// CONSUMO DE API EXTERNA (INTEROPERABILIDAD - DROGUERÍA SALUD VITAL)
+// =========================================================================
+async function cargarServiciosAliados() {
+  const contenedorAliados = document.getElementById("contenedor-aliados");
+  const estadoAliados = document.getElementById("estado-aliados");
+
+  if (!contenedorAliados || !estadoAliados) return;
+
+  estadoAliados.style.display = "block";
+  estadoAliados.textContent = "Consultando catálogo en vivo del servidor aliado...";
+  contenedorAliados.innerHTML = "";
+
+  try {
+    const respuesta = await fetch(API_ALIADO_URL);
+
+    if (!respuesta.ok) {
+      throw new Error(`El servidor aliado respondió con estado HTTP ${respuesta.status}`);
+    }
+
+    const datosExternos = await respuesta.json();
+
+    if (!Array.isArray(datosExternos) || datosExternos.length === 0) {
+      estadoAliados.textContent = "El servicio aliado está en línea, pero aún no tiene registros publicados.";
+      return;
+    }
+
+    estadoAliados.style.display = "none";
+
+    // Mostrar máximo 4 registros del aliado en vitrina
+    const muestraAliados = datosExternos.slice(0, 4);
+
+    muestraAliados.forEach((item) => {
+      const titulo = item.nombre || item.producto || "Medicamento Aliado";
+      const detalle = item.laboratorio || "Disponible en Droguería Salud Vital";
+      const valor = item.precio || "";
+      const imagen = item.imagen_url || "https://via.placeholder.com/300x180?text=Salud+Vital";
+
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "tarjeta tarjeta-aliada";
+      tarjeta.innerHTML = `
+        <span class="etiqueta-origen">Aliado Externo</span>
+        <img src="${imagen}" alt="${titulo}" onerror="this.src='https://via.placeholder.com/300x180?text=Sin+Imagen'">
+        <div class="tarjeta-cuerpo">
+          <h3>${titulo}</h3>
+          <p><strong>Laboratorio:</strong> ${detalle}</p>
+          ${valor ? `<p><strong>Valor:</strong> $${valor}</p>` : ""}
+        </div>
+      `;
+      contenedorAliados.appendChild(tarjeta);
+    });
+  } catch (error) {
+    console.error("Error de interoperabilidad con API aliada:", error);
+    estadoAliados.style.display = "block";
+    estadoAliados.innerHTML = `
+      No fue posible cargar los servicios aliados en este momento (el servidor externo puede estar iniciando).
+      <br><small>Detalle técnico: ${error.message}</small>
+    `;
+  }
 }
