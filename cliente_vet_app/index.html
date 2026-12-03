@@ -9,13 +9,14 @@
 <body>
   <header class="navbar">
     <div class="brand">
-      <img src="img/logo-huellas.jpg" alt="Logo Huellas" class="logo" onerror="this.src='https://via.placeholder.com/45?text=🐾'">
+      <img src="img/logo-huellas.png" alt="Logo Huellas" class="logo" onerror="this.src='https://via.placeholder.com/45?text=🐾'">
       <span>Clínica Veterinaria <strong>Huellas</strong></span>
     </div>
     <nav class="nav-links">
       <button class="btn-filtro active" data-filtro="todos">Sala de Espera</button>
       <button class="btn-filtro" data-filtro="por_atender">Por Atender</button>
       <button class="btn-filtro" data-filtro="atendidos">Atendidos</button>
+      <a href="#seccion-aliados" class="btn-filtro nav-ancla">Servicios Aliados</a>
       <button id="btn-abrir-form" class="btn-primario">+ Nueva Consulta</button>
     </nav>
   </header>
@@ -60,6 +61,26 @@
     <section id="seccion-catalogo">
       <h1 id="titulo-vista">Sala de Espera (Todos los Pacientes)</h1>
       <div id="grid-pacientes" class="grid-tarjetas"></div>
+    </section>
+
+    <!-- SECCIÓN DE INTEROPERABILIDAD: CONSUMO DE API EXTERNA (DROGUERÍA SALUD VITAL) -->
+    <section id="seccion-aliados" class="seccion-externa">
+      <div class="encabezado-aliados">
+        <div>
+          <span class="badge-externo">API Externa Conectada</span>
+          <h2>Servicios Recomendados (Droguería Salud Vital)</h2>
+          <p>Catálogo de medicamentos sincronizado en tiempo real desde el servidor público de nuestro aliado comercial.</p>
+        </div>
+        <button id="btn-recargar-aliados" class="btn-secundario" type="button">
+          Actualizar Aliados
+        </button>
+      </div>
+
+      <div id="estado-aliados" class="mensaje-estado">
+        Conectando con el servidor externo del aliado...
+      </div>
+
+      <div id="contenedor-aliados" class="grid-tarjetas"></div>
     </section>
   </main>
 
