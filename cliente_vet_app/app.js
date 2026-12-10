@@ -1,32 +1,58 @@
-const API_URL = "https://clinica-vet-huellas-nube.onrender.com/pacientes";
+const BASE_API = "https://clinica-vet-huellas-nube.onrender.com";
+const API_URL = `${BASE_API}/pacientes`;
+const API_CITAS_URL = `${BASE_API}/historial_citas`;
+const API_STATS_URL = `${BASE_API}/estadisticas`;
 const API_ALIADO_URL = "https://proyecto-parejas.onrender.com/medicamentos";
 
+const CLAVE_ADMIN = "admin2026";
+let modoAdminActivo = false;
 let todosLosRegistros = [];
 let filtroActual = "todos";
 
-const seccionFormulario = document.getElementById("seccion-formulario");
-const seccionCatalogo = document.getElementById("seccion-catalogo");
+const panelGestion = document.getElementById("panel-gestion");
+const btnModoAdmin = document.getElementById("btn-modo-admin");
+const btnCerrarAdmin = document.getElementById("btn-cerrar-admin");
 const formMascota = document.getElementById("form-mascota");
+const formCita = document.getElementById("form-cita");
 const gridPacientes = document.getElementById("grid-pacientes");
 const tituloVista = document.getElementById("titulo-vista");
 const botonesFiltro = document.querySelectorAll(".btn-filtro");
 
-function alternarFormulario(mostrar) {
-  const controles = formMascota.querySelectorAll("input, select, button");
-  if (mostrar) {
-    seccionFormulario.classList.remove("oculto");
-    seccionCatalogo.classList.add("oculto");
+function establecerModoAdmin(activo) {
+  modoAdminActivo = activo;
+  const controles = panelGestion.querySelectorAll("input, select, button");
+
+  if (activo) {
+    panelGestion.classList.remove("oculto");
+    btnModoAdmin.classList.add("oculto");
+    btnCerrarAdmin.classList.remove("oculto");
     controles.forEach(el => el.disabled = false);
+    cargarEstadisticas();
+    cargarCitas();
   } else {
-    formMascota.reset();
-    seccionFormulario.classList.add("oculto");
-    seccionCatalogo.classList.remove("oculto");
+    cancelarEdicionMascota();
+    formCita.reset();
+    panelGestion.classList.add("oculto");
+    btnModoAdmin.classList.remove("oculto");
+    btnCerrarAdmin.classList.add("oculto");
     controles.forEach(el => el.disabled = true);
   }
+  aplicarFiltroYRenderizar();
 }
 
+btnModoAdmin.addEventListener("click", () => {
+  const claveIngresada = prompt("Ingrese la clave de administrador para activar el Modo Gestión:");
+  if (claveIngresada === CLAVE_ADMIN) {
+    establecerModoAdmin(true);
+  } else if (claveIngresada !== null) {
+    alert("Clave incorrecta. Acceso denegado.");
+  }
+});
+
+btnCerrarAdmin.addEventListener("click", () => establecerModoAdmin(false));
+
 document.addEventListener("DOMContentLoaded", () => {
-  alternarFormulario(false);
+  establecerModoAdmin(false);
   cargarPacientes();
   cargarServiciosAliados();
 
@@ -36,22 +62,30 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-document.getElementById("btn-abrir-form").addEventListener("click", () => alternarFormulario(true));
-document.getElementById("btn-cancelar").addEventListener("click", () => alternarFormulario(false));
-
 async function cargarPacientes() {
   try {
     const res = await fetch(API_URL);
     todosLosRegistros = await res.json();
+    actualizarSelectMascotas();
     aplicarFiltroYRenderizar();
   } catch (error) {
     console.error("Error al cargar pacientes:", error);
   }
 }
 
+function actualizarSelectMascotas() {
+  const select = document.getElementById("select-mascota-cita");
+  select.innerHTML = '<option value="">Seleccione un paciente...</option>';
+  todosLosRegistros.forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = `${m.nombre_mascota} (${m.especie})`;
+    select.appendChild(opt);
+  });
+}
+
 botonesFiltro.forEach(boton => {
   boton.addEventListener("click", () => {
-    alternarFormulario(false);
     botonesFiltro.forEach(b => b.classList.remove("active"));
     boton.classList.add("active");
     filtroActual = boton.dataset.filtro;
@@ -78,6 +112,17 @@ function renderizarTarjetas(lista) {
   lista.forEach(item => {
     const tarjeta = document.createElement("article");
     tarjeta.className = "tarjeta";
+
+    const botonesAdminHTML = modoAdminActivo ? `
+      <div class="tarjeta-acciones">
+        <button class="btn-estado" onclick="cambiarEstado('${item.id}', ${!item.atendido})">
+          ${item.atendido ? 'A Espera' : 'Atendido'}
+        </button>
+        <button class="btn-editar" onclick="prepararEdicion('${item.id}')">Editar</button>
+        <button class="btn-eliminar" onclick="eliminarPaciente('${item.id}')">Eliminar</button>
+      </div>
+    ` : "";
+
     tarjeta.innerHTML = `
       <img src="${item.imagen_url}" alt="${item.nombre_mascota}" onerror="this.src='https://via.placeholder.com/300x180?text=Sin+Imagen'">
       <div class="tarjeta-cuerpo">
@@ -86,12 +131,7 @@ function renderizarTarjetas(lista) {
         </span>
         <h3>${item.nombre_mascota} (${item.especie})</h3>
         <p><strong>Motivo:</strong> ${item.motivo_consulta}</p>
-        <div class="tarjeta-acciones">
-          <button class="btn-estado" onclick="cambiarEstado('${item.id}', ${!item.atendido})">
-            ${item.atendido ? 'Mover a Espera' : 'Marcar Atendido'}
-          </button>
-          <button class="btn-eliminar" onclick="eliminarPaciente('${item.id}')">Eliminar</button>
-        </div>
+        ${botonesAdminHTML}
       </div>
     `;
     gridPacientes.appendChild(tarjeta);
@@ -100,7 +140,8 @@ function renderizarTarjetas(lista) {
 
 formMascota.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const nuevoPaciente = {
+  const editId = document.getElementById("mascota-edit-id").value;
+  const datosMascota = {
     nombre_mascota: document.getElementById("nombre-mascota").value.trim(),
     especie: document.getElementById("especie").value,
     motivo_consulta: document.getElementById("motivo-consulta").value.trim(),
@@ -108,20 +149,51 @@ formMascota.addEventListener("submit", async (e) => {
     atendido: document.getElementById("atendido").checked
   };
 
+  const url = editId ? `${API_URL}/${editId}` : API_URL;
+  const metodo = editId ? "PUT" : "POST";
+
   try {
-    const res = await fetch(API_URL, {
-      method: "POST",
+    const res = await fetch(url, {
+      method: metodo,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(nuevoPaciente)
+      body: JSON.stringify(datosMascota)
     });
     if (res.ok) {
-      alternarFormulario(false);
+      cancelarEdicionMascota();
       await cargarPacientes();
+      await cargarEstadisticas();
     }
   } catch (error) {
-    console.error("Error al guardar:", error);
+    console.error("Error al guardar paciente:", error);
   }
 });
+
+function prepararEdicion(id) {
+  const mascota = todosLosRegistros.find(m => m.id === id);
+  if (!mascota) return;
+
+  document.getElementById("mascota-edit-id").value = mascota.id;
+  document.getElementById("nombre-mascota").value = mascota.nombre_mascota;
+  document.getElementById("especie").value = mascota.especie;
+  document.getElementById("motivo-consulta").value = mascota.motivo_consulta;
+  document.getElementById("imagen-url").value = mascota.imagen_url;
+  document.getElementById("atendido").checked = mascota.atendido;
+
+  document.getElementById("titulo-form-mascota").textContent = `Editando a ${mascota.nombre_mascota}`;
+  document.getElementById("btn-guardar-mascota").textContent = "Actualizar Cambios";
+  document.getElementById("btn-cancelar-edicion").classList.remove("oculto");
+  panelGestion.scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelarEdicionMascota() {
+  formMascota.reset();
+  document.getElementById("mascota-edit-id").value = "";
+  document.getElementById("titulo-form-mascota").textContent = "Registrar Nueva Mascota";
+  document.getElementById("btn-guardar-mascota").textContent = "Guardar Mascota";
+  document.getElementById("btn-cancelar-edicion").classList.add("oculto");
+}
+
+document.getElementById("btn-cancelar-edicion").addEventListener("click", cancelarEdicionMascota);
 
 async function cambiarEstado(id, nuevoEstado) {
   await fetch(`${API_URL}/${id}`, {
@@ -130,20 +202,73 @@ async function cambiarEstado(id, nuevoEstado) {
     body: JSON.stringify({ atendido: nuevoEstado })
   });
   await cargarPacientes();
+  await cargarEstadisticas();
 }
 
 async function eliminarPaciente(id) {
+  if (!confirm("¿Seguro que deseas eliminar este paciente?")) return;
   await fetch(`${API_URL}/${id}`, { method: "DELETE" });
   await cargarPacientes();
+  await cargarEstadisticas();
 }
 
-// =========================================================================
-// CONSUMO DE API EXTERNA (INTEROPERABILIDAD - DROGUERÍA SALUD VITAL)
-// =========================================================================
+async function cargarEstadisticas() {
+  try {
+    const res = await fetch(API_STATS_URL);
+    const stats = await res.json();
+    document.getElementById("stat-total").textContent = stats.total_catalogo;
+    document.getElementById("stat-espera").textContent = stats.activos_disponibles;
+    document.getElementById("stat-atendidos").textContent = stats.inactivos_agotados;
+    document.getElementById("stat-citas").textContent = stats.total_operaciones;
+  } catch (error) {
+    console.error("Error al cargar estadísticas:", error);
+  }
+}
+
+async function cargarCitas() {
+  try {
+    const res = await fetch(API_CITAS_URL);
+    const citas = await res.json();
+    const ul = document.getElementById("ul-citas");
+    ul.innerHTML = "";
+    citas.slice(-5).reverse().forEach(c => {
+      const li = document.createElement("li");
+      li.innerHTML = `<strong>${c.nombre_mascota}</strong> (${c.fecha}): ${c.diagnostico} — <strong>$${c.costo}</strong>`;
+      ul.appendChild(li);
+    });
+  } catch (error) {
+    console.error("Error al cargar citas:", error);
+  }
+}
+
+formCita.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const nuevaCita = {
+    mascota_id: document.getElementById("select-mascota-cita").value,
+    diagnostico: document.getElementById("diagnostico-cita").value.trim(),
+    fecha: document.getElementById("fecha-cita").value,
+    costo: parseFloat(document.getElementById("costo-cita").value)
+  };
+
+  try {
+    const res = await fetch(API_CITAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(nuevaCita)
+    });
+    if (res.ok) {
+      formCita.reset();
+      await cargarCitas();
+      await cargarEstadisticas();
+    }
+  } catch (error) {
+    console.error("Error al registrar cita:", error);
+  }
+});
+
 async function cargarServiciosAliados() {
   const contenedorAliados = document.getElementById("contenedor-aliados");
   const estadoAliados = document.getElementById("estado-aliados");
-
   if (!contenedorAliados || !estadoAliados) return;
 
   estadoAliados.style.display = "block";
@@ -152,26 +277,19 @@ async function cargarServiciosAliados() {
 
   try {
     const respuesta = await fetch(API_ALIADO_URL);
-
     if (!respuesta.ok) {
-      throw new Error(`El servidor aliado respondió con estado HTTP ${respuesta.status}`);
+      throw new Error(`HTTP ${respuesta.status}`);
     }
-
     const datosExternos = await respuesta.json();
-
     if (!Array.isArray(datosExternos) || datosExternos.length === 0) {
-      estadoAliados.textContent = "El servicio aliado está en línea, pero aún no tiene registros publicados.";
+      estadoAliados.textContent = "El servicio aliado está en línea, pero aún no tiene registros.";
       return;
     }
 
     estadoAliados.style.display = "none";
-
-    // Mostrar máximo 4 registros del aliado en vitrina
-    const muestraAliados = datosExternos.slice(0, 4);
-
-    muestraAliados.forEach((item) => {
+    datosExternos.slice(0, 4).forEach((item) => {
       const titulo = item.nombre || item.producto || "Medicamento Aliado";
-      const detalle = item.laboratorio || "Disponible en Droguería Salud Vital";
+      const detalle = item.laboratorio || "Droguería Salud Vital";
       const valor = item.precio || "";
       const imagen = item.imagen_url || "https://via.placeholder.com/300x180?text=Salud+Vital";
 
@@ -189,11 +307,7 @@ async function cargarServiciosAliados() {
       contenedorAliados.appendChild(tarjeta);
     });
   } catch (error) {
-    console.error("Error de interoperabilidad con API aliada:", error);
     estadoAliados.style.display = "block";
-    estadoAliados.innerHTML = `
-      No fue posible cargar los servicios aliados en este momento (el servidor externo puede estar iniciando).
-      <br><small>Detalle técnico: ${error.message}</small>
-    `;
+    estadoAliados.innerHTML = `No fue posible cargar los servicios aliados en este momento.<br><small>Detalle: ${error.message}</small>`;
   }
 }

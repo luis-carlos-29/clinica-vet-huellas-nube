@@ -17,53 +17,110 @@
       <button class="btn-filtro" data-filtro="por_atender">Por Atender</button>
       <button class="btn-filtro" data-filtro="atendidos">Atendidos</button>
       <a href="#seccion-aliados" class="btn-filtro nav-ancla">Servicios Aliados</a>
-      <button id="btn-abrir-form" class="btn-primario">+ Nueva Consulta</button>
+      <button id="btn-modo-admin" class="btn-primario">🔒 Modo Gestión</button>
+      <button id="btn-cerrar-admin" class="btn-peligro oculto">🔓 Cerrar Modo Gestión</button>
     </nav>
   </header>
 
   <main class="contenedor">
-    <section id="seccion-formulario" class="oculto">
-      <h2>Registrar Nueva Consulta</h2>
-      <form id="form-mascota">
-        <div class="campo">
-          <label for="nombre-mascota">Nombre de la Mascota:</label>
-          <input type="text" id="nombre-mascota" required minlength="2" disabled>
+    <!-- PANEL ADMINISTRATIVO (Oculto hasta ingresar clave admin2026) -->
+    <section id="panel-gestion" class="oculto">
+      <div class="dashboard-stats">
+        <div class="stat-card">
+          <span class="stat-num" id="stat-total">0</span>
+          <span class="stat-label">Total Pacientes</span>
         </div>
-        <div class="campo">
-          <label for="especie">Especie:</label>
-          <select id="especie" required disabled>
-            <option value="">Seleccione...</option>
-            <option value="Perro">Perro</option>
-            <option value="Gato">Gato</option>
-            <option value="Ave">Ave</option>
-            <option value="Otro">Otro</option>
-          </select>
+        <div class="stat-card">
+          <span class="stat-num" id="stat-espera">0</span>
+          <span class="stat-label">Por Atender</span>
         </div>
-        <div class="campo">
-          <label for="motivo-consulta">Motivo de Consulta:</label>
-          <input type="text" id="motivo-consulta" required minlength="4" disabled>
+        <div class="stat-card">
+          <span class="stat-num" id="stat-atendidos">0</span>
+          <span class="stat-label">Atendidos</span>
         </div>
-        <div class="campo">
-          <label for="imagen-url">Ruta o URL de la Imagen:</label>
-          <input type="text" id="imagen-url" placeholder="img/max.jpg" required disabled>
+        <div class="stat-card">
+          <span class="stat-num" id="stat-citas">0</span>
+          <span class="stat-label">Citas Registradas</span>
         </div>
-        <div class="campo-check">
-          <input type="checkbox" id="atendido" disabled>
-          <label for="atendido">¿Ya fue atendido?</label>
+      </div>
+
+      <div class="grid-formularios">
+        <div class="caja-form">
+          <h2 id="titulo-form-mascota">Registrar Nueva Mascota</h2>
+          <form id="form-mascota">
+            <input type="hidden" id="mascota-edit-id">
+            <div class="campo">
+              <label for="nombre-mascota">Nombre de la Mascota:</label>
+              <input type="text" id="nombre-mascota" required minlength="2" disabled>
+            </div>
+            <div class="campo">
+              <label for="especie">Especie:</label>
+              <select id="especie" required disabled>
+                <option value="">Seleccione...</option>
+                <option value="Perro">Perro</option>
+                <option value="Gato">Gato</option>
+                <option value="Ave">Ave</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="motivo-consulta">Motivo de Consulta:</label>
+              <input type="text" id="motivo-consulta" required minlength="4" disabled>
+            </div>
+            <div class="campo">
+              <label for="imagen-url">Ruta o URL de la Imagen:</label>
+              <input type="text" id="imagen-url" placeholder="img/max.jpg o https://..." required disabled>
+            </div>
+            <div class="campo-check">
+              <input type="checkbox" id="atendido" disabled>
+              <label for="atendido">¿Ya fue atendido?</label>
+            </div>
+            <div class="acciones-form">
+              <button type="submit" id="btn-guardar-mascota" class="btn-guardar" disabled>Guardar Mascota</button>
+              <button type="button" id="btn-cancelar-edicion" class="btn-secundario oculto" disabled>Cancelar Edición</button>
+            </div>
+          </form>
         </div>
-        <div class="acciones-form">
-          <button type="submit" class="btn-guardar" disabled>Guardar Paciente</button>
-          <button type="button" id="btn-cancelar" class="btn-secundario" disabled>Cancelar / Volver al Catálogo</button>
+
+        <div class="caja-form">
+          <h2>Registrar Diagnóstico / Cita (Operación)</h2>
+          <form id="form-cita">
+            <div class="campo">
+              <label for="select-mascota-cita">Seleccionar Paciente:</label>
+              <select id="select-mascota-cita" required disabled>
+                <option value="">Cargando pacientes...</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="diagnostico-cita">Diagnóstico Veterinario:</label>
+              <input type="text" id="diagnostico-cita" placeholder="Ej. Desparasitación interna completa" required minlength="4" disabled>
+            </div>
+            <div class="campo">
+              <label for="fecha-cita">Fecha de Atención:</label>
+              <input type="date" id="fecha-cita" required disabled>
+            </div>
+            <div class="campo">
+              <label for="costo-cita">Costo Consulta ($ COP):</label>
+              <input type="number" id="costo-cita" min="1" step="any" placeholder="45000" required disabled>
+            </div>
+            <button type="submit" class="btn-guardar" disabled>Registrar en Historial</button>
+          </form>
+
+          <div class="lista-citas-recientes">
+            <h3>Últimas Citas Registradas</h3>
+            <ul id="ul-citas"></ul>
+          </div>
         </div>
-      </form>
+      </div>
     </section>
 
+    <!-- CATÁLOGO MAESTRO (COLECCIÓN 1) -->
     <section id="seccion-catalogo">
       <h1 id="titulo-vista">Sala de Espera (Todos los Pacientes)</h1>
       <div id="grid-pacientes" class="grid-tarjetas"></div>
     </section>
 
-    <!-- SECCIÓN DE INTEROPERABILIDAD: CONSUMO DE API EXTERNA (DROGUERÍA SALUD VITAL) -->
+    <!-- INTEROPERABILIDAD (API ALIADA GRUPO 1) -->
     <section id="seccion-aliados" class="seccion-externa">
       <div class="encabezado-aliados">
         <div>
@@ -71,15 +128,9 @@
           <h2>Servicios Recomendados (Droguería Salud Vital)</h2>
           <p>Catálogo de medicamentos sincronizado en tiempo real desde el servidor público de nuestro aliado comercial.</p>
         </div>
-        <button id="btn-recargar-aliados" class="btn-secundario" type="button">
-          Actualizar Aliados
-        </button>
+        <button id="btn-recargar-aliados" class="btn-secundario" type="button">Actualizar Aliados</button>
       </div>
-
-      <div id="estado-aliados" class="mensaje-estado">
-        Conectando con el servidor externo del aliado...
-      </div>
-
+      <div id="estado-aliados" class="mensaje-estado">Conectando con el servidor externo del aliado...</div>
       <div id="contenedor-aliados" class="grid-tarjetas"></div>
     </section>
   </main>

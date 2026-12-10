@@ -66,9 +66,26 @@ body {
   border-color: var(--primario);
 }
 
+.nav-ancla {
+  text-decoration: none;
+  color: var(--texto);
+  display: inline-flex;
+  align-items: center;
+}
+
 .btn-primario {
   background-color: #f59e0b;
   color: var(--blanco);
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-peligro {
+  background-color: #dc2626;
+  color: #ffffff;
   border: none;
   padding: 0.5rem 1rem;
   border-radius: 6px;
@@ -86,13 +103,73 @@ body {
   display: none !important;
 }
 
-#seccion-formulario {
-  background: var(--blanco);
-  max-width: 550px;
-  margin: 0 auto 2rem;
-  padding: 1.5rem;
+#panel-gestion {
+  background: #ffffff;
+  border: 2px solid var(--primario);
   border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  padding: 1.5rem;
+  margin-bottom: 2.5rem;
+  box-shadow: 0 4px 15px rgba(13, 148, 136, 0.12);
+}
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.stat-card {
+  background: var(--fondo);
+  border: 1px solid #99f6e4;
+  border-radius: 10px;
+  padding: 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-num {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--primario-oscuro);
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.grid-formularios {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 900px) {
+  .grid-formularios {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.caja-form {
+  background: #f8fafc;
+  padding: 1.25rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.caja-form h2 {
+  font-size: 1.15rem;
+  margin-bottom: 1rem;
+  color: var(--primario-oscuro);
 }
 
 .campo {
@@ -140,6 +217,32 @@ body {
   padding: 0.6rem 1.2rem;
   border-radius: 6px;
   cursor: pointer;
+}
+
+.lista-citas-recientes {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #cbd5e1;
+}
+
+.lista-citas-recientes h3 {
+  font-size: 0.95rem;
+  margin-bottom: 0.5rem;
+}
+
+#ul-citas {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+#ul-citas li {
+  background: #ffffff;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border-left: 3px solid var(--primario);
 }
 
 #titulo-vista {
@@ -224,6 +327,16 @@ body {
   font-size: 0.85rem;
 }
 
+.btn-editar {
+  padding: 0.45rem 0.7rem;
+  border: none;
+  border-radius: 6px;
+  background: #0284c7;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
 .btn-eliminar {
   padding: 0.45rem 0.7rem;
   border: none;
@@ -234,18 +347,6 @@ body {
   font-size: 0.85rem;
 }
 
-
-
-
-/* Enlace de ancla en Navbar */
-.nav-ancla {
-  text-decoration: none;
-  color: var(--texto);
-  display: inline-flex;
-  align-items: center;
-}
-
-/* Estilos para la sección de Interoperabilidad (API Aliada) */
 .seccion-externa {
   margin-top: 3rem;
   padding: 2rem;
