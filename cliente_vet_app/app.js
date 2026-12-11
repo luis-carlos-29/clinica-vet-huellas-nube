@@ -3,6 +3,7 @@ const API_URL = `${BASE_API}/pacientes`;
 const API_CITAS_URL = `${BASE_API}/historial_citas`;
 const API_STATS_URL = `${BASE_API}/estadisticas`;
 const API_ALIADO_URL = "https://proyecto-parejas.onrender.com/medicamentos";
+const IMAGEN_POR_DEFECTO = "https://via.placeholder.com/300x180?text=Sin+Imagen";
 
 const CLAVE_ADMIN = "admin2026";
 let modoAdminActivo = false;
@@ -107,11 +108,28 @@ function aplicarFiltroYRenderizar() {
   renderizarTarjetas(filtrados);
 }
 
+function obtenerUrlImagenPublica(valor) {
+  const texto = typeof valor === "string" ? valor.trim() : "";
+  if (!texto) return "";
+
+  try {
+    const url = new URL(texto);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.href;
+    }
+  } catch (error) {
+    return "";
+  }
+
+  return "";
+}
+
 function renderizarTarjetas(lista) {
   gridPacientes.innerHTML = "";
   lista.forEach(item => {
     const tarjeta = document.createElement("article");
     tarjeta.className = "tarjeta";
+    const imagenUrl = obtenerUrlImagenPublica(item.imagen_url) || IMAGEN_POR_DEFECTO;
 
     const botonesAdminHTML = modoAdminActivo ? `
       <div class="tarjeta-acciones">
@@ -124,7 +142,7 @@ function renderizarTarjetas(lista) {
     ` : "";
 
     tarjeta.innerHTML = `
-      <img src="${item.imagen_url}" alt="${item.nombre_mascota}" onerror="this.src='https://via.placeholder.com/300x180?text=Sin+Imagen'">
+      <img src="${imagenUrl}" alt="${item.nombre_mascota}" onerror="this.onerror=null;this.src='${IMAGEN_POR_DEFECTO}'">
       <div class="tarjeta-cuerpo">
         <span class="badge ${item.atendido ? 'badge-atendido' : 'badge-pendiente'}">
           ${item.atendido ? 'Atendido' : 'Por Atender'}
@@ -141,11 +159,21 @@ function renderizarTarjetas(lista) {
 formMascota.addEventListener("submit", async (e) => {
   e.preventDefault();
   const editId = document.getElementById("mascota-edit-id").value;
+  const campoImagen = document.getElementById("imagen-url");
+  const imagenUrl = obtenerUrlImagenPublica(campoImagen.value);
+
+  if (!imagenUrl) {
+    campoImagen.setCustomValidity("Ingresa una URL pública que comience con http:// o https://.");
+    campoImagen.reportValidity();
+    return;
+  }
+
+  campoImagen.setCustomValidity("");
   const datosMascota = {
     nombre_mascota: document.getElementById("nombre-mascota").value.trim(),
     especie: document.getElementById("especie").value,
     motivo_consulta: document.getElementById("motivo-consulta").value.trim(),
-    imagen_url: document.getElementById("imagen-url").value.trim(),
+    imagen_url: imagenUrl,
     atendido: document.getElementById("atendido").checked
   };
 
@@ -194,6 +222,10 @@ function cancelarEdicionMascota() {
 }
 
 document.getElementById("btn-cancelar-edicion").addEventListener("click", cancelarEdicionMascota);
+
+document.getElementById("imagen-url").addEventListener("input", (e) => {
+  e.target.setCustomValidity("");
+});
 
 async function cambiarEstado(id, nuevoEstado) {
   await fetch(`${API_URL}/${id}`, {
@@ -291,13 +323,13 @@ async function cargarServiciosAliados() {
       const titulo = item.nombre || item.producto || "Medicamento Aliado";
       const detalle = item.laboratorio || "Droguería Salud Vital";
       const valor = item.precio || "";
-      const imagen = item.imagen_url || "https://via.placeholder.com/300x180?text=Salud+Vital";
+      const imagen = obtenerUrlImagenPublica(item.imagen_url) || "https://via.placeholder.com/300x180?text=Salud+Vital";
 
       const tarjeta = document.createElement("article");
       tarjeta.className = "tarjeta tarjeta-aliada";
       tarjeta.innerHTML = `
         <span class="etiqueta-origen">Aliado Externo</span>
-        <img src="${imagen}" alt="${titulo}" onerror="this.src='https://via.placeholder.com/300x180?text=Sin+Imagen'">
+        <img src="${imagen}" alt="${titulo}" onerror="this.onerror=null;this.src='${IMAGEN_POR_DEFECTO}'">
         <div class="tarjeta-cuerpo">
           <h3>${titulo}</h3>
           <p><strong>Laboratorio:</strong> ${detalle}</p>
